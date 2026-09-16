@@ -22,7 +22,12 @@ function result = de_core(fun_box, n, opts, select_fun)
 %                       resta ignaro di ARCH.
 %   OUTPUT result     : struct (best-feasible, storia, n_eval, stop_reason, ...)
 
-    rng(opts.seed);
+    % RNG portabile (rif. giano/portable_rng.m, CLAUDE.md S8): rng()/rand()
+    % nativi NON garantiscono lo stesso stream fra Octave e MATLAB a parita'
+    % di seed intero -- rng_state viaggia esplicito, variabile locale (DE
+    % non ha uno struct 'state' persistente come core/cmaes_core.m).
+    R = portable_rng();
+    rng_state = R.seed(opts.seed);
 
     pop_size = opts.pop_size;
     F_de = opts.F;
@@ -35,7 +40,7 @@ function result = de_core(fun_box, n, opts, select_fun)
 
     t_start = tic;
 
-    X = de_population_init(n, pop_size, opts);
+    [X, rng_state] = de_population_init(n, pop_size, opts, rng_state);
 
     f = zeros(1, pop_size);
     Cineq = cell(1, pop_size);
@@ -88,7 +93,7 @@ function result = de_core(fun_box, n, opts, select_fun)
 
         iter = iter + 1;
 
-        V = de_ask(X, F_de, CR);
+        [V, rng_state] = de_ask(X, F_de, CR, rng_state);
 
         f_trial = zeros(1, pop_size);
         Cineq_trial = cell(1, pop_size);

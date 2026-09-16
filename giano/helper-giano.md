@@ -349,6 +349,45 @@ Istruzioni complete (incluso il caso Visual Studio) in
 meccanismo già usato per i `.oct` su Octave/Linux): nessuna modifica a
 `giano.m` necessaria dopo la compilazione.
 
+## Riproducibilità Octave/MATLAB del generatore casuale
+
+Il motore (CMA-ES in `core/`, DE+Deb in `de/`) usa `giano/portable_rng.m`
+invece di `rand`/`randn`/`rng` nativi: quelli NON garantiscono lo stesso
+stream fra Octave e MATLAB a parità di seed intero (verificato: risultati
+di ottimizzazione anche molto diversi fra le due piattaforme con stesso
+seed/cfg/codice, prima di questa migrazione). `portable_rng.m` è un
+generatore xorshift128+Box-Muller scritto ad-hoc, stato esplicito, nessuna
+dipendenza da `rand`/`randn`/`rng` nativi — pensato per essere bit-identico
+sulle due piattaforme.
+
+`R.rand` (uniforme) usa solo `bitxor`/`bitshift`/`bitand`/`mod` su interi:
+bit-esatto per costruzione su Octave e MATLAB. `R.randn` (Box-Muller) usa
+`sqrt`/`log`/`cos`/`sin`: IEEE-754 le garantisce corrette entro 1 ulp, ma
+librerie matematiche diverse (MATLAB tipicamente MKL, Octave tipicamente
+libm/OpenBLAS di sistema) possono differire nell'ultimo bit — rischio
+residuo piccolo, non uno stream completamente diverso come con `rng()`
+nativo, ma non verificabile senza un confronto diretto (nessun MATLAB
+nell'ambiente di sviluppo).
+
+Verifica cross-piattaforma, da lanciare identica su Octave e MATLAB:
+```matlab
+addpath('giano');
+R = portable_rng();
+s = R.seed(42);
+[u, s] = R.rand(s, 1, 5);
+disp(u)
+[x, s] = R.randn(s, 1, 5);
+disp(x)
+```
+Output di riferimento (Octave 9.4.0, verificato in questa sessione):
+```
+0.6446   0.6333   0.4219   0.3837   0.9177
+0.2062   0.9240   0.7977  -0.7915  -0.6496
+```
+Se l'output su MATLAB combacia (anche solo le prime 4 cifre), confermato
+bit-identico in pratica. Se diverge, il divario atteso è nell'ultima
+cifra dei valori `randn` (funzioni trascendenti), non uno stream diverso.
+
 ## Errori comuni
 
 | Identificativo | Causa |

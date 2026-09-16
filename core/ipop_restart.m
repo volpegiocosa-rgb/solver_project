@@ -52,12 +52,17 @@ function state = ipop_restart(state, opts, x_warm)
         use_warm = false;   % richiesto caldo ma non c'e' nulla da riscaldare
     end
 
+    R = portable_rng();
+    rng_carry = state.rng;   % da preservare oltre il rebuild di init_state() sotto
+
     if use_warm
-        xmean_new = x_warm(:) + opts.restart_jitter * randn(n, 1);
+        [z, rng_carry] = R.randn(rng_carry, n, 1);
+        xmean_new = x_warm(:) + opts.restart_jitter * z;
     else
         idx = mod(opts.seed + n_restarts_new, 65536) + 2;
         xmean_base = sobol_point(n, idx);
-        jitter = 0.01 * randn(n, 1);
+        [z, rng_carry] = R.randn(rng_carry, n, 1);
+        jitter = 0.01 * z;
         xmean_new = min(max(xmean_base + jitter, 0), 1);
     end
 
@@ -65,4 +70,7 @@ function state = ipop_restart(state, opts, x_warm)
     state = init_state(xmean_new, opts.sigma0, n, lambda_new);
     state.counteval = counteval_carry;
     state.n_restarts = n_restarts_new;
+    state.rng = rng_carry;   % init_state() sopra ricostruisce state da zero:
+                              % riattacco esplicito, stesso pattern di counteval_carry
+                              % -- senza questo ogni restart IPOP azzererebbe lo stream RNG
 end

@@ -1,4 +1,3 @@
-function X0 = de_population_init(n, pop_size, opts)
 % DE_POPULATION_INIT  Popolazione iniziale in [0,1]^n per il solver DE (rif. piano di
 %   sessione "confronto DE vs CMA-ES+ARCH"; analogo -- esteso a un insieme di punti -- di
 %   core/init_mean.m, che sceglie invece un singolo xmean per CMA-ES).
@@ -30,18 +29,25 @@ function X0 = de_population_init(n, pop_size, opts)
 %   INPUT  n        : dimensione (runtime, mai cablata)
 %          pop_size : numero di individui
 %          opts     : struct opts (letto solo opts.x0)
+%          rng_state: stato RNG portabile (rif. giano/portable_rng.m,
+%                     CLAUDE.md S8), consumato SOLO dal ramo di fallback n>40
 %   OUTPUT X0       : n x pop_size, componenti in [0,1]
+%          rng_state: stato RNG aggiornato (invariato se n<=40, ramo Sobol
+%                     deterministico)
+function [X0, rng_state] = de_population_init(n, pop_size, opts, rng_state)
     if n <= 40
         X0 = zeros(n, pop_size);
         for k = 1:pop_size
             X0(:, k) = sobol_point(n, k + 1);
         end
+        % rng_state invariato: ramo Sobol deterministico, nessun RNG consumato.
     else
         warning('de_population_init:sobolDimCap', ...
             ['n=%d > 40: tabella Sobol Joe-Kuo imbarcata non copre questa dimensione ' ...
              '(rif. core/sobol_point.m). Fallback a campionamento uniforme casuale, ' ...
              'copertura iniziale meno regolare (non bloccante).'], n);
-        X0 = rand(n, pop_size);
+        R = portable_rng();
+        [X0, rng_state] = R.rand(rng_state, n, pop_size);
     end
 
     if isfield(opts, 'x0') && ~isempty(opts.x0)

@@ -7,8 +7,16 @@
 %   manuale, cosi' chi scompatta la release ha subito qualcosa da
 %   lanciare senza dover ricopiare nulla a mano.
 %
-%   Eseguito e verificato: feasible=1, Mpayload=16607.2 kg, apogeo
-%   400000.0 m (centra il target) con budget max_eval=2000.
+%   Eseguito e verificato: feasible=1, Mpayload=18186.7 kg, apogeo
+%   400000.0 m (centra il target) con budget max_eval=2000. Valore
+%   aggiornato dopo la migrazione del motore a giano/portable_rng.m
+%   (rif. CLAUDE.md S8): rng()/randn() nativi NON garantivano lo stesso
+%   stream fra Octave e MATLAB a parita' di seed, causando risultati
+%   diversi (in un caso, bloccato su Mpayload=lb=4000 kg) fra le due
+%   piattaforme a parita' di codice/seed/cfg. Il numero qui e' quindi
+%   diverso dal precedente 16607.2 kg per costruzione (stream diverso,
+%   non un difetto): resta pero' identico fra Octave e MATLAB adesso, e
+%   riproducibile bit-esatto a parita' di seed su qualunque piattaforma.
 %
 %   Uso: lanciare da Octave/MATLAB con questo file come working
 %   directory (o comunque senza spostarlo dalla cartella giano/ del

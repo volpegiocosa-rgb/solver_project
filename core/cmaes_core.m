@@ -34,10 +34,15 @@ function result = cmaes_core(fun_norm, n, opts, fun_ranked)
         fun_ranked = [];
     end
 
-    rng(opts.seed);
-
     xmean0 = init_mean(opts, n);
     state = init_state(xmean0, opts.sigma0, n);
+
+    % RNG portabile (rif. giano/portable_rng.m, CLAUDE.md S8): rng()/randn()
+    % nativi NON garantiscono lo stesso stream fra Octave e MATLAB a parita'
+    % di seed intero -- state.rng viaggia dentro lo stesso 'state' gia'
+    % passato a cmaes_ask/cmaes_tell/ipop_restart.
+    R = portable_rng();
+    state.rng = R.seed(opts.seed);
 
     max_iter = opts.max_iter;
     max_eval = opts.max_eval;
@@ -121,7 +126,7 @@ function result = cmaes_core(fun_norm, n, opts, fun_ranked)
         iter = iter + 1;
         iter_seg = iter_seg + 1;
 
-        X = cmaes_ask(state);
+        [X, state] = cmaes_ask(state);
         lambda_cur = size(X, 2);
 
         % NOTA (rif. CLAUDE.md S7, gap noto NON risolto in Fase 2): X non e'

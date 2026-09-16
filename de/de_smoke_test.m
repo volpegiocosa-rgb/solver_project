@@ -20,6 +20,7 @@
     addpath(fullfile(here, '..', 'io'));
     addpath(fullfile(here, '..', 'core'));
     addpath(fullfile(here, '..', 'constraints'));
+    addpath(fullfile(here, '..', 'giano'));   % portable_rng.m (rif. CLAUDE.md S8)
     addpath(here);
     addpath(fullfile(here, '..', 'benchmark'));
 
